@@ -3,9 +3,9 @@
 set -e
 API=http://localhost:8091
 
-echo "== login player =="
+echo "== login player (PRN identifier) =="
 TOKEN=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d '{"username":"player","password":"player12345","session_id":"e2e"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+  -d '{"identifier":"SU2024CS999","password":"player12345","session_id":"e2e"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
 echo "token: ${TOKEN:0:12}..."
 
 CID=$(curl -s $API/contests/active | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)

@@ -77,12 +77,13 @@ func (s *Service) EvaluateUnlocks(ctx context.Context, userID, contestID string,
 		// downgrade an already-manual/available/in-progress state to LOCKED.
 		if _, err := s.pool.Exec(ctx, `
 			INSERT INTO unlocks (user_id, problem_id, contest_id, state, unlocked_at)
-			VALUES ($1,$2,$3,$4, CASE WHEN $4='AVAILABLE' THEN now() ELSE NULL END)
+			VALUES ($1,$2,$3,$4::unlock_state,
+			        CASE WHEN $4='AVAILABLE' THEN now() ELSE NULL END)
 			ON CONFLICT (user_id, problem_id) DO UPDATE
 			SET state = CASE
 			      WHEN unlocks.state IN ('IN_PROGRESS','SOLVED') THEN unlocks.state
-			      WHEN unlocks.state='AVAILABLE' AND $4='LOCKED' THEN 'AVAILABLE'
-			      ELSE $4 END,
+			      WHEN unlocks.state='AVAILABLE' AND $4='LOCKED' THEN 'AVAILABLE'::unlock_state
+			      ELSE $4::unlock_state END,
 			    unlocked_at = COALESCE(unlocks.unlocked_at,
 			      CASE WHEN $4='AVAILABLE' THEN now() ELSE NULL END)`,
 			userID, p.id, contestID, state); err != nil {
