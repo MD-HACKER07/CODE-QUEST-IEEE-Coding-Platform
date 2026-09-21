@@ -7,7 +7,7 @@ import { api, setSession, sessionId } from "@/lib/api";
 
 export default function Login() {
   const router = useRouter();
-  const [form, setForm] = useState({ username: "", password: "" });
+  const [form, setForm] = useState({ identifier: "", password: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -36,8 +36,8 @@ export default function Login() {
       <h1 className="text-2xl font-bold mb-6">Login to CODE QUEST</h1>
       <form onSubmit={submit} className="card space-y-4">
         {err && <p className="text-quest-bad text-sm">{err}</p>}
-        <input className="input" placeholder="Username" required
-          value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+        <input className="input" placeholder="PRN or Email" required
+          value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} />
         <input className="input" type="password" placeholder="Password" required
           value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <button className="btn-primary w-full" disabled={busy}>

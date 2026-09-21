@@ -97,6 +97,9 @@ export default function Admin() {
             <Metric label="Participants" value={monitor?.participants} />
           </div>
 
+          {/* Participant roster upload */}
+          <RosterPanel />
+
           {/* Announcements */}
           <div className="card mt-4">
             <h2 className="font-semibold mb-2">Broadcast announcement</h2>
@@ -146,6 +149,78 @@ function Metric({ label, value }: { label: string; value: any }) {
     <div className="card">
       <p className="text-xs text-white/50">{label}</p>
       <p className="text-2xl font-bold">{value ?? "—"}</p>
+    </div>
+  );
+}
+
+const CSV_TEMPLATE =
+  "prn,first_name,last_name,email,department,year,section,mobile\n" +
+  "SU2024CS001,Asha,Patil,asha.patil@sanjivani.edu.in,Computer Engineering,Third Year,A,9876543210\n";
+
+function RosterPanel() {
+  const [result, setResult] = useState<any>(null);
+  const [roster, setRoster] = useState<any[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function refresh() {
+    try { setRoster(await api.adminRoster()); } catch { /* ignore */ }
+  }
+
+  useEffect(() => { refresh(); }, []);
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErr(null); setBusy(true); setResult(null);
+    try {
+      const text = await file.text();
+      setResult(await api.adminUploadRoster(text));
+      await refresh();
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+      e.target.value = "";
+    }
+  }
+
+  function downloadTemplate() {
+    const blob = new Blob([CSV_TEMPLATE], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "codequest-roster-template.csv"; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const registered = roster.filter((r) => r.registered).length;
+
+  return (
+    <div className="card mt-4">
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="font-semibold">Participant roster (registration whitelist)</h2>
+        <div className="flex gap-2">
+          <button className="btn-ghost text-xs" onClick={downloadTemplate}>Download CSV template</button>
+          <label className="btn-primary text-xs cursor-pointer">
+            {busy ? "Uploading…" : "Upload CSV"}
+            <input type="file" accept=".csv,text/csv" className="hidden" onChange={onFile} />
+          </label>
+        </div>
+      </div>
+      <p className="text-xs text-white/40 mb-2">
+        Only PRNs on this list can register. Columns: prn, first_name, last_name, email,
+        department, year, section, mobile. Emails must be @sanjivani.edu.in or @sanjivani.org.in.
+      </p>
+      {err && <p className="text-quest-bad text-sm">{err}</p>}
+      {result && (
+        <p className="text-quest-good text-sm">
+          Added {result.inserted}, existing/updated {result.updated_or_existing}, skipped {result.skipped}.
+          {result.errors?.length ? ` (${result.errors.length} row issues)` : ""}
+        </p>
+      )}
+      <p className="text-sm mt-2 text-white/70">
+        Roster: <b>{roster.length}</b> allowed · <b className="text-quest-good">{registered}</b> registered
+      </p>
     </div>
   );
 }

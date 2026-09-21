@@ -117,9 +117,32 @@ func (s *Server) handleMissions(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, out)
 }
 
+// ensureUnlocks recomputes a participant's mission states from server-side
+// facts so unlock checks never depend on the client calling /missions first.
+func (s *Server) ensureUnlocks(r *http.Request, contestID, uid string) {
+	c, err := s.Contest.Get(r.Context(), contestID)
+	if err != nil {
+		return
+	}
+	clk := s.Contest.ClockFor(r.Context(), c, 0)
+	elapsed := clk.ServerNow - clk.StartMS
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	_ = s.Game.EvaluateUnlocks(r.Context(), uid, contestID, elapsed)
+}
+
 func (s *Server) handleGetProblem(w http.ResponseWriter, r *http.Request) {
 	pid := chi.URLParam(r, "id")
 	uid := auth.FromContext(r.Context()).UserID
+
+	// Resolve the contest first, then (re)evaluate unlocks before the check.
+	var contestID0 string
+	if err := s.DB.QueryRow(r.Context(), `SELECT contest_id FROM problems WHERE id=$1`, pid).Scan(&contestID0); err != nil {
+		httpx.Error(w, http.StatusNotFound, "problem not found")
+		return
+	}
+	s.ensureUnlocks(r, contestID0, uid)
 
 	// Enforce unlock: participant must have AVAILABLE/IN_PROGRESS/SOLVED.
 	var state, contestID string
@@ -187,7 +210,14 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Resolve contest + verify submissions are open (server-authoritative).
+	// Resolve contest, evaluate unlocks, then verify submissions are open.
+	var contestID0 string
+	if err := s.DB.QueryRow(r.Context(), `SELECT contest_id FROM problems WHERE id=$1`, pid).Scan(&contestID0); err != nil {
+		httpx.Error(w, http.StatusNotFound, "problem not found")
+		return
+	}
+	s.ensureUnlocks(r, contestID0, uid)
+
 	var contestID, state string
 	err := s.DB.QueryRow(r.Context(), `
 		SELECT p.contest_id, COALESCE(u.state::text,'LOCKED')

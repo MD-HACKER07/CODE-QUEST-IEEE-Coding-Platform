@@ -52,17 +52,31 @@ async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
 
 export const api = {
   register: (b: {
-    username: string;
+    first_name: string;
+    last_name: string;
     email: string;
+    department: string;
+    year_of_study: string;
+    section: string;
+    prn: string;
+    mobile: string;
     password: string;
-    display_name?: string;
-  }) => req<{ id: string }>("/auth/register", { method: "POST", body: JSON.stringify(b) }),
+    confirm_password: string;
+  }) => req<{ id: string; prn: string }>("/auth/register", { method: "POST", body: JSON.stringify(b) }),
 
-  login: (b: { username: string; password: string; session_id: string }) =>
+  login: (b: { identifier: string; password: string; session_id: string }) =>
     req<{ token: string; role: string; user_id: string }>("/auth/login", {
       method: "POST",
       body: JSON.stringify(b),
     }),
+
+  adminUploadRoster: (csvText: string) =>
+    req<any>("/admin/roster/upload", {
+      method: "POST",
+      headers: { "Content-Type": "text/csv" },
+      body: csvText,
+    }),
+  adminRoster: () => req<any[]>("/admin/roster"),
 
   activeContest: () => req<{ id: string; title: string; state: string }>(`/contests/active`),
   contest: (id: string) => req<any>(`/contests/${id}`),

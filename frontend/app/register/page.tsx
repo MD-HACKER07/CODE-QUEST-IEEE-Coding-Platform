@@ -5,15 +5,46 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
 
+const DEPARTMENTS = [
+  "Computer Engineering",
+  "Information Technology",
+  "AI & Data Science",
+  "Electronics & Telecommunication",
+  "Mechanical Engineering",
+  "Civil Engineering",
+  "Electrical Engineering",
+  "Other",
+];
+const YEARS = ["First Year", "Second Year", "Third Year", "Final Year"];
+const SECTIONS = ["A", "B", "C", "D", "E"];
+
 export default function Register() {
   const router = useRouter();
-  const [form, setForm] = useState({ username: "", email: "", password: "", display_name: "" });
+  const [form, setForm] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    department: "",
+    year_of_study: "",
+    section: "",
+    prn: "",
+    mobile: "",
+    password: "",
+    confirm_password: "",
+  });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<any>) =>
+    setForm({ ...form, [k]: e.target.value });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
+    if (form.password !== form.confirm_password) {
+      setErr("Passwords do not match");
+      return;
+    }
     setBusy(true);
     try {
       await api.register(form);
@@ -26,25 +57,98 @@ export default function Register() {
   }
 
   return (
-    <main className="max-w-md mx-auto px-6 py-20">
-      <h1 className="text-2xl font-bold mb-6">Create your CODE QUEST account</h1>
-      <form onSubmit={submit} className="card space-y-4">
+    <main className="max-w-2xl mx-auto px-6 py-12">
+      <h1 className="text-2xl font-bold">Register for CODE QUEST</h1>
+      <p className="text-sm text-white/50 mt-1">
+        Registration is open only to approved Sanjivani participants. Use your
+        institutional email and PRN exactly as provided by the organizers.
+      </p>
+
+      <form onSubmit={submit} className="card mt-6 space-y-4">
         {err && <p className="text-quest-bad text-sm">{err}</p>}
-        <input className="input" placeholder="Username" required
-          value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
-        <input className="input" placeholder="Display name" 
-          value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
-        <input className="input" type="email" placeholder="Email" required
-          value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        <input className="input" type="password" placeholder="Password (min 8 chars)" required
-          value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+
+        <div className="grid md:grid-cols-2 gap-4">
+          <Field label="First Name" required>
+            <input className="input" placeholder="First name" required
+              value={form.first_name} onChange={set("first_name")} />
+          </Field>
+          <Field label="Last Name" required>
+            <input className="input" placeholder="Last name" required
+              value={form.last_name} onChange={set("last_name")} />
+          </Field>
+        </div>
+
+        <Field label="Email Address" required
+          hint="Only @sanjivani.edu.in or @sanjivani.org.in addresses are accepted.">
+          <input className="input" type="email" placeholder="you@sanjivani.edu.in" required
+            value={form.email} onChange={set("email")} />
+        </Field>
+
+        <div className="grid md:grid-cols-3 gap-4">
+          <Field label="Department" required>
+            <select className="input" required value={form.department} onChange={set("department")}>
+              <option value="">Select your department</option>
+              {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </Field>
+          <Field label="Year of Study" required>
+            <select className="input" required value={form.year_of_study} onChange={set("year_of_study")}>
+              <option value="">Select year</option>
+              {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </Field>
+          <Field label="Section" required>
+            <select className="input" required value={form.section} onChange={set("section")}>
+              <option value="">Select section</option>
+              {SECTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </Field>
+        </div>
+
+        <Field label="PRN Number" required
+          hint="Your PRN can be used to login instead of email.">
+          <input className="input" placeholder="e.g. SU2024CS001" required
+            value={form.prn} onChange={set("prn")} />
+        </Field>
+
+        <Field label="Mobile Number" required>
+          <input className="input" placeholder="98765 43210" required
+            value={form.mobile} onChange={set("mobile")} />
+        </Field>
+
+        <div className="grid md:grid-cols-2 gap-4">
+          <Field label="Password" required>
+            <input className="input" type="password" placeholder="Min 8 characters" required
+              value={form.password} onChange={set("password")} />
+          </Field>
+          <Field label="Confirm Password" required>
+            <input className="input" type="password" placeholder="Re-enter password" required
+              value={form.confirm_password} onChange={set("confirm_password")} />
+          </Field>
+        </div>
+
         <button className="btn-primary w-full" disabled={busy}>
-          {busy ? "Creating..." : "Register"}
+          {busy ? "Creating account..." : "Register"}
         </button>
       </form>
+
       <p className="text-sm text-white/60 mt-4">
         Already registered? <Link href="/login" className="text-quest-accent">Login</Link>
       </p>
     </main>
+  );
+}
+
+function Field({
+  label, required, hint, children,
+}: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="text-sm text-white/80">
+        {label} {required && <span className="text-quest-bad">*</span>}
+      </span>
+      <div className="mt-1">{children}</div>
+      {hint && <span className="text-xs text-white/40">{hint}</span>}
+    </label>
   );
 }

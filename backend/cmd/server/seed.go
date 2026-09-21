@@ -24,12 +24,25 @@ func runSeed(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	if err := pool.QueryRow(ctx, `
-		INSERT INTO users (username,email,password_hash,display_name,role)
-		VALUES ('player','player@ieee.local',$1,'Demo Player','participant')
+		INSERT INTO users (username,email,password_hash,display_name,role,
+		    first_name,last_name,prn,department,year_of_study,section,mobile)
+		VALUES ('SU2024CS999','player@sanjivani.edu.in',$1,'Demo Player','participant',
+		    'Demo','Player','SU2024CS999','Computer Engineering','Third Year','A','9999999999')
 		ON CONFLICT (username) DO UPDATE SET email=EXCLUDED.email
 		RETURNING id`, partHash).Scan(&playerID); err != nil {
 		return err
 	}
+
+	// Demo roster: one already-registered PRN (the demo player) and one OPEN
+	// PRN the organizer can use to test the full registration flow.
+	_, _ = pool.Exec(ctx, `
+		INSERT INTO roster (prn,email,first_name,last_name,department,year_of_study,section,mobile,registered_user_id)
+		VALUES ('SU2024CS999','player@sanjivani.edu.in','Demo','Player','Computer Engineering','Third Year','A','9999999999',$1)
+		ON CONFLICT (prn) DO NOTHING`, playerID)
+	_, _ = pool.Exec(ctx, `
+		INSERT INTO roster (prn,email,first_name,last_name,department,year_of_study,section,mobile)
+		VALUES ('SU2024CS001','asha.patil@sanjivani.edu.in','Asha','Patil','Computer Engineering','Third Year','A','9876543210')
+		ON CONFLICT (prn) DO NOTHING`)
 
 	start := time.Now().Add(-1 * time.Minute)
 	end := time.Now().Add(3 * time.Hour)

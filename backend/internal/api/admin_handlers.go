@@ -1,9 +1,13 @@
 package api
 
 import (
+	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"codequest/backend/internal/auth"
@@ -29,8 +33,148 @@ func (s *Server) mountAdmin(r chi.Router) {
 		r.Post("/problems", s.adminCreateProblem)
 		r.Post("/problems/{id}/testcases", s.adminAddTestCase)
 		r.Post("/problems/{id}/hints", s.adminAddHint)
+
+		// Participant roster (registration whitelist)
+		r.Post("/roster/upload", s.adminUploadRoster)
+		r.Get("/roster", s.adminListRoster)
 	})
 }
+
+// adminUploadRoster ingests a CSV whitelist of allowed participants.
+// Expected header (order-independent, case-insensitive):
+//   prn,first_name,last_name,email,department,year,section,mobile
+// Rows with a non-institutional email or missing PRN are skipped and reported.
+// Re-uploading is idempotent: existing PRNs are updated (never un-claiming a
+// participant who already registered).
+func (s *Server) adminUploadRoster(w http.ResponseWriter, r *http.Request) {
+	// Accept either raw text/csv body or multipart file field "file".
+	var reader io.Reader = r.Body
+	ct := r.Header.Get("Content-Type")
+	if strings.HasPrefix(ct, "multipart/form-data") {
+		if err := r.ParseMultipartForm(8 << 20); err != nil {
+			httpx.Error(w, http.StatusBadRequest, "could not parse upload")
+			return
+		}
+		f, _, err := r.FormFile("file")
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, "missing file field")
+			return
+		}
+		defer f.Close()
+		reader = f
+	}
+
+	cr := csv.NewReader(reader)
+	cr.TrimLeadingSpace = true
+	cr.FieldsPerRecord = -1
+	records, err := cr.ReadAll()
+	if err != nil || len(records) < 1 {
+		httpx.Error(w, http.StatusBadRequest, "invalid or empty CSV")
+		return
+	}
+
+	// Map header names to column indexes.
+	header := records[0]
+	col := map[string]int{}
+	for i, h := range header {
+		col[strings.ToLower(strings.TrimSpace(h))] = i
+	}
+	need := func(row []string, keys ...string) string {
+		for _, k := range keys {
+			if idx, ok := col[k]; ok && idx < len(row) {
+				return strings.TrimSpace(row[idx])
+			}
+		}
+		return ""
+	}
+	if _, ok := col["prn"]; !ok {
+		httpx.Error(w, http.StatusBadRequest, "CSV must include a 'prn' column")
+		return
+	}
+
+	inserted, updated, skipped := 0, 0, 0
+	var errorsOut []string
+	for i, row := range records[1:] {
+		prn := strings.ToUpper(need(row, "prn"))
+		email := strings.ToLower(need(row, "email"))
+		if prn == "" {
+			skipped++
+			continue
+		}
+		if email != "" && !emailAllowed(email) {
+			skipped++
+			errorsOut = append(errorsOut, "row "+itoa(i+2)+": email not an accepted institutional domain")
+			continue
+		}
+		fn := need(row, "first_name", "firstname", "first name")
+		ln := need(row, "last_name", "lastname", "last name")
+		dept := need(row, "department", "dept")
+		year := need(row, "year", "year_of_study", "year of study")
+		sec := need(row, "section")
+		mob := need(row, "mobile", "phone", "mobile number")
+
+		tag, err := s.DB.Exec(r.Context(), `
+			INSERT INTO roster (prn, email, first_name, last_name, department, year_of_study, section, mobile)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+			ON CONFLICT (prn) DO UPDATE SET
+			    email=EXCLUDED.email, first_name=EXCLUDED.first_name, last_name=EXCLUDED.last_name,
+			    department=EXCLUDED.department, year_of_study=EXCLUDED.year_of_study,
+			    section=EXCLUDED.section, mobile=EXCLUDED.mobile
+			WHERE roster.registered_user_id IS NULL`,
+			prn, email, fn, ln, dept, year, sec, mob)
+		if err != nil {
+			skipped++
+			errorsOut = append(errorsOut, "row "+itoa(i+2)+": "+err.Error())
+			continue
+		}
+		if tag.RowsAffected() == 0 {
+			// Either already registered (protected) or no-op.
+			updated++
+		} else {
+			inserted++
+		}
+	}
+
+	s.audit(r, "roster_upload", "", map[string]interface{}{
+		"inserted": inserted, "updated": updated, "skipped": skipped,
+	})
+	httpx.JSON(w, http.StatusOK, map[string]interface{}{
+		"inserted": inserted, "updated_or_existing": updated, "skipped": skipped, "errors": errorsOut,
+	})
+}
+
+func (s *Server) adminListRoster(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.DB.Query(r.Context(), `
+		SELECT prn, email, first_name, last_name, department, year_of_study, section, mobile,
+		       (registered_user_id IS NOT NULL) AS registered
+		FROM roster ORDER BY prn LIMIT 2000`)
+	if err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "roster query failed")
+		return
+	}
+	defer rows.Close()
+	type entry struct {
+		PRN        string `json:"prn"`
+		Email      string `json:"email"`
+		FirstName  string `json:"first_name"`
+		LastName   string `json:"last_name"`
+		Department string `json:"department"`
+		Year       string `json:"year_of_study"`
+		Section    string `json:"section"`
+		Mobile     string `json:"mobile"`
+		Registered bool   `json:"registered"`
+	}
+	var out []entry
+	for rows.Next() {
+		var e entry
+		_ = rows.Scan(&e.PRN, &e.Email, &e.FirstName, &e.LastName, &e.Department,
+			&e.Year, &e.Section, &e.Mobile, &e.Registered)
+		out = append(out, e)
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
 
 func (s *Server) audit(r *http.Request, action, target string, meta map[string]interface{}) {
 	actor := ""
