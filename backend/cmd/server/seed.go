@@ -12,14 +12,16 @@ import (
 // runSeed creates an admin user and a demo LIVE contest with one mission +
 // hidden tests + hints, so the platform is testable end-to-end immediately.
 func runSeed(ctx context.Context, pool *pgxpool.Pool) error {
-	adminHash, _ := auth.HashPassword("admin12345")
+	adminHash, _ := auth.HashPassword("qazwsxedcrfvtgbyhnujmikolp")
 	partHash, _ := auth.HashPassword("player12345")
 
 	var adminID, playerID string
+	// Admin logs in with admin@sanjivani.com. Re-seeding rotates the password.
 	if err := pool.QueryRow(ctx, `
 		INSERT INTO users (username,email,password_hash,display_name,role)
-		VALUES ('admin','admin@ieee.local',$1,'Contest Admin','contest_admin')
-		ON CONFLICT (username) DO UPDATE SET email=EXCLUDED.email
+		VALUES ('admin@sanjivani.com','admin@sanjivani.com',$1,'Contest Admin','contest_admin')
+		ON CONFLICT (username) DO UPDATE
+		SET email=EXCLUDED.email, password_hash=EXCLUDED.password_hash, role='contest_admin'
 		RETURNING id`, adminHash).Scan(&adminID); err != nil {
 		return err
 	}
