@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: #0b1020;
+  color: #e6e9f5;
+}
+
+.card {
+  @apply bg-quest-panel rounded-xl p-4 border border-white/5;
+}
+.btn {
+  @apply px-4 py-2 rounded-lg font-medium transition disabled:opacity-50;
+}
+.btn-primary {
+  @apply btn bg-quest-accent hover:bg-indigo-500 text-white;
+}
+.btn-ghost {
+  @apply btn border border-white/10 hover:bg-white/5;
+}
+.input {
+  @apply w-full px-3 py-2 rounded-lg bg-black/30 border border-white/10 outline-none focus:border-quest-accent;
+}
+.badge {
+  @apply text-xs px-2 py-0.5 rounded-full;
+}

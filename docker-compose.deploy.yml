@@ -1,0 +1,89 @@
+# CODE QUEST production deployment for the Oracle Cloud VM (llm-cybersec, ARM64).
+#
+# IMPORTANT — port map on this shared host (see SERVER_DEPLOYMENT_MAP.txt):
+#   3000 / 8080  are ALREADY used by CyberRange OS. Do NOT reuse.
+#   CODE QUEST therefore publishes:
+#       frontend -> host 8090
+#       backend  -> host 8091
+#   Postgres/Redis stay internal to this compose network (not published).
+#
+# Deploy:
+#   cp .env.deploy .env   (or use --env-file)
+#   sudo docker compose -f docker-compose.deploy.yml up -d --build
+#
+# Then build the judge sandbox images once (see judge/sandboxes/build-images.sh).
+
+name: codequest
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - cq_pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    # Internal only — no host port published (avoids clashing with 5432).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - cq_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8091:8080"   # host 8091 -> container API 8080
+
+  judge:
+    build:
+      context: ./judge
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Spawns disposable sandbox containers via the host Docker socket.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE}
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      - backend
+    ports:
+      - "8090:3000"   # host 8090 -> container Next.js 3000
+
+volumes:
+  cq_pgdata:
+  cq_redis:
