@@ -1,0 +1,617 @@
+IEEE Coding Platform
+
+CODE QUEST - Technical Product & Platform Requirements Document
+
+Gamified One-Day Coding Contest • IEEE Student Branch
+
+Version 1.0 | Internal Technical Team Document
+
+1. Purpose
+
+This document defines what the technical team must build for the IEEE Coding Platform, which will host CODE QUEST: a one-day, gamified coding contest. The IEEE Coding Platform must combine normal online coding-judge capabilities with missions, hints, coins, unlocks, power-ups, scoring and a live leaderboard.
+
+The goal is not to create a video game. Coding remains the primary skill being evaluated; gamification should add strategy, progression and excitement without making the contest unfair.
+
+2. Core Contest Concept
+
+  ------------------------------------------------------------------------------------------------------------------
+  Component                           Requirement
+  ----------------------------------- ------------------------------------------------------------------------------
+  Contest type                        One-day, individual coding competition
+
+  Primary activity                    Solve programming problems using an online judge
+
+  Contest flow                        Register → Login → Rules → Missions → Hints/Power-ups → Final Boss → Results
+
+  Suggested duration                  Approximately 2–3 hours of active contest time
+
+  Participants                        Individual users; configurable by organizers
+
+  Languages                           Configurable; recommended Python, C++, Java initially
+
+  Judging                             Automatic hidden-test-case evaluation
+
+  Gamification                        Hint coins, hints, unlocks, power-ups, missions and leaderboard
+
+  Admin control                       Problem, hint, scoring, participant and contest management
+  ------------------------------------------------------------------------------------------------------------------
+
+3. User Roles
+
+  -------------------------------------------------------------------------------------------------------------------------
+  Role                                Main Responsibilities
+  ----------------------------------- -------------------------------------------------------------------------------------
+  Participant                         Solve problems, submit code, use hints/power-ups, view own progress and leaderboard
+
+  Problem Setter                      Create/edit problems, test cases, hints, explanations and scoring
+
+  Contest Admin                       Configure contest, manage participants, monitor activity and publish results
+
+  Technical Admin                     Manage judge infrastructure, languages, queues, logs and system health
+
+  Volunteer/Moderator                 Help participants, verify incidents and communicate contest announcements
+  -------------------------------------------------------------------------------------------------------------------------
+
+4. Participant Experience / User Journey
+
+1. Landing page → contest information, rules, schedule and registration.
+
+2. Login/registration → unique participant account.
+
+3. Contest lobby → countdown, rules acknowledgement and system readiness check.
+
+4. Quest dashboard → mission cards, score, rank, coins, power-ups and time remaining.
+
+5. Open a mission → problem statement, constraints, examples, editor and submit button.
+
+6. Submit → code is compiled/executed in an isolated judge environment.
+
+7. Result → Accepted / Wrong Answer / TLE / MLE / Runtime Error / Compilation Error.
+
+8. Optional hint → participant spends coins and receives the next available hint.
+
+9. Progression → completing the required unlock condition reveals the next mission.
+
+10. Final Boss → advanced challenge with clearly defined scoring.
+
+11. Contest ends → submissions freeze, final evaluation completes and leaderboard becomes final.
+
+5. Quest Dashboard
+
+The participant dashboard should be the central screen during the contest.
+
+  --------------------------------------------------------------------------------------------------------
+  UI Area                             What it shows
+  ----------------------------------- --------------------------------------------------------------------
+  Header                              Contest name, participant name/ID, timer and connection status
+
+  Score card                          Current total score and score breakdown
+
+  Rank card                           Current rank and number of participants
+
+  Coin wallet                         Available hint coins and transaction history
+
+  Power-ups                           Owned/used power-ups with remaining quantity
+
+  Mission board                       Locked, available, in-progress and completed missions
+
+  Leaderboard                         Ranked participants; optionally refresh at fixed intervals
+
+  Announcements                       Admin messages such as warnings, time updates or technical notices
+  --------------------------------------------------------------------------------------------------------
+
+6. Mission System
+
+A mission is a contest problem wrapped in the quest progression.
+
+  ----------------------------------------------------------------------------------------
+  Mission State                       Meaning
+  ----------------------------------- ----------------------------------------------------
+  LOCKED                              Participant cannot open the problem yet
+
+  AVAILABLE                           Participant can start the mission
+
+  IN_PROGRESS                         Participant has opened or submitted to the mission
+
+  SOLVED                              Required judge condition achieved
+
+  EXPIRED                             Contest ended or mission deadline passed
+
+  DISABLED                            Admin has temporarily disabled the mission
+  ----------------------------------------------------------------------------------------
+
+Recommended initial mission set:
+
+  ----------------------------------------------------------------------------------------------------------
+  Mission                        Purpose                                             Suggested Difficulty
+  ------------------------------ --------------------------------------------------- -----------------------
+  Mission 1 – Debug Arena        Fix broken code / identify logical errors           Easy
+
+  Mission 2 – Algorithm Vault    Core algorithmic problem                            Easy–Medium
+
+  Mission 3 – Hidden Clue        Problem with an embedded but fair conceptual clue   Medium
+
+  Mission 4 – Optimization Lab   Efficiency/time-complexity challenge                Medium–Hard
+
+  Final Boss                     High-value advanced problem                         Hard
+  ----------------------------------------------------------------------------------------------------------
+
+7. Unlock System
+
+Unlock rules must be configurable by the admin. Do not make the entire contest dependent on solving one specific hard problem.
+
+  -------------------------------------------------------------------------------------------------
+  Example Rule                        Implementation
+  ----------------------------------- -------------------------------------------------------------
+  Time unlock                         Mission becomes available at a configured contest timestamp
+
+  Progress unlock                     Solve any 2 of the previous 3 missions
+
+  Score unlock                        Reach a configured minimum score
+
+  Manual unlock                       Admin can unlock a mission for all or selected participants
+
+  Final Boss                          Unlock after a configured condition or at a configured time
+  -------------------------------------------------------------------------------------------------
+
+8. Hint Market / Hint System
+
+Participants receive a configurable starting balance, e.g. 100 Hint Coins. Hints are released in levels. Each hint has a cost and may reduce the maximum score for that problem.
+
+  ------------------------------------------------------------------------------------
+  Hint Level              Example Cost            Example Effect
+  ----------------------- ----------------------- ------------------------------------
+  Hint 1                  10 coins                Conceptual direction
+
+  Hint 2                  20 coins                Algorithm/data-structure direction
+
+  Hint 3                  30 coins                More direct implementation clue
+  ------------------------------------------------------------------------------------
+
+Important: the actual coin cost, score reduction and number of hints must be configurable per problem. The IEEE Coding Platform must record every hint purchase with timestamp, participant, problem and cost.
+
+9. Power-up System
+
+  ------------------------------------------------------------------------------------------------------------------------------------
+  Power-up                Example Function                                            Technical Rule
+  ----------------------- ----------------------------------------------------------- ------------------------------------------------
+  Extra Hint              Unlock one hint without paying coins                        One-time item; logged
+
+  Time Boost              Add configurable extra contest time                         Server-side time adjustment; never client-side
+
+  Retry Shield            Protect one selected submission from a configured penalty   Must be applied before submission
+
+  Double Down             Increase reward for a selected challenge                    Must have clear eligibility and risk rules
+  ------------------------------------------------------------------------------------------------------------------------------------
+
+Power-ups should be optional. They must never bypass judge correctness, hidden test cases or security controls.
+
+10. Coding Judge
+
+This is the most critical technical component.
+
+  -----------------------------------------------------------------------------------------------------------------------
+  Requirement                         Details
+  ----------------------------------- -----------------------------------------------------------------------------------
+  Compilation                         Compile supported languages using predefined commands/images
+
+  Execution                           Run submitted code in isolated containers/sandboxes
+
+  Hidden tests                        Test cases must never be exposed to participants
+
+  Limits                              CPU time, wall time, memory and output size limits
+
+  Filesystem                          Restrict access to host filesystem and sensitive resources
+
+  Network                             Disable outbound network access for submitted programs unless explicitly required
+
+  Result states                       Accepted, Wrong Answer, TLE, MLE, Runtime Error, Compilation Error, System Error
+
+  Queue                               Use a job queue so multiple submissions do not overload the judge
+
+  Logs                                Store judge result, execution time, memory and system error information
+  -----------------------------------------------------------------------------------------------------------------------
+
+11. Recommended High-Level Architecture
+
+Use a modular architecture so the contest UI, API, judge and admin tools can be developed independently.
+
+-   Frontend: participant dashboard + admin dashboard.
+
+-   Backend API: authentication, contest state, missions, hints, coins, power-ups, submissions and leaderboard.
+
+-   Database: users, contests, problems, test cases metadata, submissions, scores, transactions and audit logs.
+
+-   Judge Service: asynchronous submission queue + isolated execution workers.
+
+-   Leaderboard Service: calculates score/rank from authoritative server-side data.
+
+-   Realtime Layer: WebSocket/SSE or controlled polling for timer, announcements and leaderboard updates.
+
+-   Storage: problem statements, assets and non-sensitive artifacts; hidden test cases must have restricted access.
+
+-   Monitoring: application logs, judge health, queue depth, failed jobs and contest events.
+
+12. Data Model (Minimum)
+
+  ----------------------------------------------------------------------------------------------------------------------------
+  Entity                              Important Fields
+  ----------------------------------- ----------------------------------------------------------------------------------------
+  User                                id, name, email/username, role, status
+
+  Contest                             id, title, start_time, end_time, status, rules, configuration
+
+  Problem                             id, title, statement, difficulty, max_score, time_limit, memory_limit, status
+
+  TestCase                            id, problem_id, input, expected_output, hidden, weight
+
+  Hint                                id, problem_id, level, text, coin_cost, score_penalty
+
+  Submission                          id, user_id, problem_id, language, code/reference, timestamp, verdict, runtime, memory
+
+  Score                               user_id, problem_id, raw_score, penalties, final_score
+
+  WalletTransaction                   user_id, amount, type, reference, timestamp
+
+  PowerUp                             id, name, effect, configuration
+
+  UserPowerUp                         user_id, powerup_id, quantity, used_count
+
+  Unlock                              user_id, problem_id, state, unlocked_at
+
+  Announcement                        contest_id, message, publish_time, severity
+
+  AuditLog                            actor, action, target, timestamp, metadata
+  ----------------------------------------------------------------------------------------------------------------------------
+
+13. Scoring Engine
+
+All scoring must be calculated server-side. The browser must never be trusted to send the final score.
+
+  -----------------------------------------------------------------------------------------------------
+  Component                           Example
+  ----------------------------------- -----------------------------------------------------------------
+  Base score                          Problem configured for 50 points
+
+  Hint cost                           Subtract configured score amount or apply configured multiplier
+
+  Power-up                            Apply only when valid and logged
+
+  Submission penalty                  Optional; configured per contest/problem
+
+  Time tie-breaker                    Use authoritative submission/solve timestamp
+
+  Final score                         Calculated from verified judge results and contest rules
+  -----------------------------------------------------------------------------------------------------
+
+Avoid arbitrary client-side score calculations. Every score-affecting event must be reproducible from server-side records.
+
+14. Leaderboard
+
+  -------------------------------------------------------------------------------------------------------
+  Feature                             Requirement
+  ----------------------------------- -------------------------------------------------------------------
+  Live rank                           Show current rank during contest
+
+  Refresh                             Use realtime updates or controlled polling
+
+  Tie-break                           Predefine rule, e.g. score first, then solve/submission timestamp
+
+  Privacy                             Decide whether full names, usernames or IDs are shown
+
+  Finalization                        Freeze and recalculate final rankings after contest end
+
+  Auditability                        Admin can inspect score calculation history
+  -------------------------------------------------------------------------------------------------------
+
+15. Admin Dashboard
+
+  --------------------------------------------------------------------------------------------------------------
+  Module                              Functions
+  ----------------------------------- --------------------------------------------------------------------------
+  Contest Setup                       Create contest, timings, rules, languages, scoring and unlock rules
+
+  Problem Manager                     Create/edit problems, limits, examples, hints and scoring
+
+  Test Case Manager                   Upload/manage hidden tests and validate expected outputs
+
+  Participant Manager                 View users, eligibility, status and participation
+
+  Quest Config                        Configure missions, unlock conditions, coins and power-ups
+
+  Live Monitor                        View submissions, judge queue, errors and suspicious activity indicators
+
+  Announcements                       Broadcast messages to all participants
+
+  Leaderboard                         View live/final rankings and export results
+
+  Results                             Lock contest, recalculate scores and export CSV
+  --------------------------------------------------------------------------------------------------------------
+
+16. Contest Control States
+
+  ----------------------------------------------------------------------------------------------------------------
+  State                               System Behavior
+  ----------------------------------- ----------------------------------------------------------------------------
+  DRAFT                               Admin can configure everything; participants cannot access contest
+
+  READY                               Contest configured and validated
+
+  LIVE                                Submissions, scoring and quest mechanics active
+
+  PAUSED                              Submissions temporarily blocked; timer behavior must be explicitly defined
+
+  ENDED                               No new submissions; final processing begins
+
+  FINALIZED                           Results locked and publishable
+  ----------------------------------------------------------------------------------------------------------------
+
+17. Security Requirements
+
+-   Never expose hidden test cases to the frontend.
+
+-   Never trust client-side score, timer, coin balance or unlock state.
+
+-   Use server-side contest time as the authoritative clock.
+
+-   Run untrusted code in isolated containers/sandboxes with resource limits.
+
+-   Disable network access from submitted code unless explicitly required.
+
+-   Prevent container access to host files, environment secrets and internal services.
+
+-   Rate-limit login, submission and API endpoints.
+
+-   Use role-based authorization for participant/admin/problem-setter actions.
+
+-   Keep an immutable audit log for score-affecting admin actions.
+
+-   Back up the database and contest configuration before the event.
+
+-   Have a manual emergency procedure for judge failure or server outage.
+
+18. Anti-Cheating / Contest Integrity
+
+The IEEE Coding Platform should support integrity controls without interfering with normal coding.
+
+-   One account per participant.
+
+-   Record submission timestamps and code versions.
+
+-   Detect identical or highly similar submissions for post-contest review.
+
+-   Record unusual submission patterns for admin review.
+
+-   Clearly publish the AI-tool policy before the contest.
+
+-   Do not automatically disqualify based only on an algorithmic suspicion; flag for organizer review.
+
+-   Keep all relevant logs until final results are approved.
+
+19. Failure & Recovery Scenarios
+
+  -----------------------------------------------------------------------------------------------------------------------------
+  Scenario                            Expected Behavior
+  ----------------------------------- -----------------------------------------------------------------------------------------
+  Judge worker crashes                Job remains recoverable/requeued; participant sees Processing rather than false failure
+
+  Submission queue grows              Show queue/processing status; autoscale or add workers if available
+
+  Participant loses connection        Server-side submission/result state remains intact
+
+  Browser refresh                     Contest state, coins, unlocks and progress are restored from server
+
+  Database outage                     Fail safely; do not accept unverified submissions
+
+  Contest pause                       Admin can block new submissions according to predefined emergency policy
+
+  Duplicate submission                Generate unique submission IDs; never overwrite prior records
+  -----------------------------------------------------------------------------------------------------------------------------
+
+20. Suggested API Surface
+
+  -----------------------------------------------------------------------------------------------------------
+  Area                                Example Endpoints
+  ----------------------------------- -----------------------------------------------------------------------
+  Auth                                POST /auth/login, POST /auth/register
+
+  Contest                             GET /contests/{id}, GET /contests/{id}/state
+
+  Missions                            GET /contests/{id}/missions, GET /missions/{id}
+
+  Submission                          POST /problems/{id}/submissions, GET /submissions/{id}
+
+  Hints                               GET /problems/{id}/hints, POST /problems/{id}/hints/{hintId}/purchase
+
+  Wallet                              GET /me/wallet, GET /me/wallet/transactions
+
+  Power-ups                           GET /me/powerups, POST /powerups/{id}/use
+
+  Leaderboard                         GET /contests/{id}/leaderboard
+
+  Announcements                       GET /contests/{id}/announcements
+
+  Admin                               CRUD endpoints for contests/problems/hints/tests and result controls
+  -----------------------------------------------------------------------------------------------------------
+
+These are logical API examples, not a requirement to use REST specifically. The team may use REST, GraphQL or another suitable architecture.
+
+21. Technology Stack — Suggested, Not Mandatory
+
+  --------------------------------------------------------------------------------------------
+  Layer                               Possible Choice
+  ----------------------------------- --------------------------------------------------------
+  Frontend                            React / Next.js
+
+  Backend                             FastAPI / Node.js / Django
+
+  Database                            PostgreSQL
+
+  Cache / realtime support            Redis
+
+  Queue                               Redis Queue / Celery / BullMQ
+
+  Judge                               Docker-based isolated workers or a proven judge engine
+
+  Realtime                            WebSocket / Server-Sent Events
+
+  Deployment                          Linux server/cloud VM; containerized services
+
+  Monitoring                          Application logs + metrics + health checks
+  --------------------------------------------------------------------------------------------
+
+The team should choose technology based on available skills and event scale. Do not introduce technologies that cannot be reliably operated on event day.
+
+22. Minimum Viable Product (MVP)
+
+The MVP must be finished and tested before adding advanced gamification.
+
+-   Participant registration/login
+
+-   Contest start/end and authoritative server timer
+
+-   Problem display
+
+-   Code editor + language selection
+
+-   Submission API
+
+-   Isolated judge execution
+
+-   Hidden test cases
+
+-   Automatic verdict
+
+-   Basic scoring
+
+-   Leaderboard
+
+-   Admin problem/test-case management
+
+-   Basic hints and coin wallet
+
+-   Basic mission unlocks
+
+-   Submission and audit logs
+
+23. Phase 2 / Nice-to-Have Features
+
+-   Power-ups
+
+-   Live leaderboard animation
+
+-   Quest map / visual progression
+
+-   Advanced anti-plagiarism analysis
+
+-   Realtime admin monitoring
+
+-   Participant analytics
+
+-   Custom themes and animations
+
+-   Automated contest reports
+
+-   Email/SMS/WhatsApp notifications where appropriate
+
+-   Post-contest solution/explanation release
+
+24. Testing Checklist
+
+  --------------------------------------------------------------------------------------------------
+  Test Area                           Must Verify
+  ----------------------------------- --------------------------------------------------------------
+  Authentication                      Valid/invalid login, duplicate accounts, role access
+
+  Judge                               All verdict types, compiler failures, time/memory limits
+
+  Security                            Sandbox isolation, no network/host access, secret protection
+
+  Scoring                             Hints, penalties, power-ups, ties and finalization
+
+  Unlocks                             Every rule and edge case
+
+  Timer                               Refresh, reconnect, timezone, contest end
+
+  Concurrency                         Many simultaneous submissions
+
+  Leaderboard                         Correct ordering and tie-break
+
+  Recovery                            Worker/database/network failure scenarios
+
+  Admin                               Problem edits, test validation, pause/end/recalculate
+
+  UX                                  Mobile/desktop usability, clear errors and contest status
+  --------------------------------------------------------------------------------------------------
+
+25. Event-Day Technical Runbook
+
+1. T-24h: Freeze contest configuration and run a full end-to-end rehearsal.
+
+2. T-12h: Back up database/configuration and verify server capacity.
+
+3. T-2h: Start monitoring, judge workers and required services.
+
+4. T-30m: Run test submission in every supported language.
+
+5. T-15m: Verify participant accounts and contest visibility.
+
+6. T-0: Start contest from the admin panel.
+
+7. During contest: Monitor judge queue, error rate, server load and participant-reported issues.
+
+8. If a systemic issue occurs: follow the predefined pause/communication procedure.
+
+9. T+end: Disable new submissions, process remaining jobs, finalize scores.
+
+10. Post-event: Export results, back up logs and publish certificates/results only after verification.
+
+26. Technical Team Deliverables
+
+  ------------------------------------------------------------------------------------------------------
+  Deliverable             Owner                   Definition of Done
+  ----------------------- ----------------------- ------------------------------------------------------
+  Participant UI          Frontend                Complete quest dashboard works end-to-end
+
+  Admin UI                Frontend/Backend        Contest/problem management works
+
+  Contest API             Backend                 Auth, state, missions and scoring endpoints tested
+
+  Judge                   Judge team              Isolated execution passes security and load tests
+
+  Database                Backend                 Schema + migrations + backup/restore verified
+
+  Gamification            Backend                 Hints, coins, unlocks and power-ups work server-side
+
+  Leaderboard             Backend                 Correct live and final rankings
+
+  Security                Technical admin         Sandbox and access controls tested
+
+  Deployment              DevOps                  One-command/repeatable deployment and monitoring
+
+  Runbook                 Tech lead               Emergency and event-day procedures documented
+  ------------------------------------------------------------------------------------------------------
+
+27. Non-Negotiable Design Principles
+
+-   Coding correctness is always determined by the judge, not by the UI.
+
+-   The server is the source of truth for time, score, coins, unlocks and power-ups.
+
+-   Hidden tests and judge infrastructure must remain inaccessible to participants.
+
+-   Gamification must not make the contest technically unfair.
+
+-   Every score-changing action must be logged.
+
+-   The system must degrade safely during failures.
+
+-   Build the reliable MVP first; add visual/game mechanics only after the judge is stable.
+
+-   Every feature used during the live event must have been tested under realistic concurrent load.
+
+28. Final Product Flow — One-Line View
+
+REGISTER → LOGIN → CONTEST LOBBY → QUEST DASHBOARD → MISSION → CODE → JUDGE → SCORE → HINT/POWER-UP → UNLOCK → FINAL BOSS → LEADERBOARD → FINAL RESULTS
+
+This document is intended to be the technical team's baseline specification. The team should convert the requirements into a backlog, assign owners, create API/database contracts, and run an end-to-end mock contest before the actual IEEE event.

@@ -1,0 +1,154 @@
+==============================================================================
+ SERVER DEPLOYMENT MAP  --  what is running, which ports are used
+ Host: llm-cybersec  (Oracle Cloud VM)
+ Public IP: 130.210.43.50
+ Snapshot taken: 2026-09-21
+ Purpose: reference before deploying ANOTHER project on this same server
+==============================================================================
+
+------------------------------------------------------------------------------
+0) READ THIS FIRST  --  disk status
+------------------------------------------------------------------------------
+  *** DISK EXPANDED on 2026-09-21 -> now 183 GB, 163 GB FREE (12% used) ***
+  The block volume (sda) was already 200 GB but the partition only used 44.5 GB.
+  Grew it online (no reboot) with the standard Oracle Linux procedure:
+     growpart /dev/sda 3  ->  pvresize /dev/sda3
+     ->  lvextend -l +100%FREE /dev/ocivolume/root  ->  xfs_growfs /
+  Result: root LV 29.5 GB -> 182.9 GB. Plenty of room for a 2nd project.
+
+  Earlier the same day we also cleaned 6.8 GB of unused Docker images
+  (kali-attacker, juice-shop, binfmt) -- see note below for restoring them.
+
+  What was removed (unused images, no running container used them):
+     - cyberrange/kali-attacker:latest   (6.18 GB) -- red-team attacker image
+     - bkimminich/juice-shop:latest      (509 MB)  -- red-team target image
+     - tonistiigi/binfmt:latest          (112 MB)  -- build helper
+  NOTE: kali-attacker + juice-shop are the RED-TEAM RANGE TARGETS. To run
+  red-team exercises again, restore them:
+     docker pull bkimminich/juice-shop:latest
+     docker build -t cyberrange/kali-attacker:latest ~/CyberRange-OS/infra/kali
+
+  If you need even more room later:
+     - sudo docker builder prune -af        (build cache, ~1.9 GB in use now)
+     - Or expand the Oracle block volume + grow the filesystem (best long-term).
+  RAM (8.6 GB free of 10.9 GB) and CPU (2 vCPU) are fine for a small app.
+
+------------------------------------------------------------------------------
+1) HARDWARE / OS
+------------------------------------------------------------------------------
+  Provider .......... Oracle Cloud (KVM virtual machine), ARM64
+  Hostname .......... llm-cybersec
+  OS ................ Oracle Linux 9
+  vCPU .............. 2
+  RAM ............... 10.9 GB total  (~8.6 GB free, 227 MB swap used of 4 GB)
+  Disk .............. 183 GB root  ->  21 GB used, 163 GB FREE  (12%, after expand)
+                      (sda physical disk = 200 GB; sda3 = 197.9 GB)
+  SSH ............... opc@130.210.43.50  (key: ssh-key-2026-09-17.key)
+
+------------------------------------------------------------------------------
+2) PORTS IN USE  (do NOT reuse these for the new project)
+------------------------------------------------------------------------------
+  PORT    BOUND ON        USED BY                         EXPOSURE
+  ----    --------        -------                         --------
+  22      0.0.0.0         sshd (SSH login)                PUBLIC
+  111     0.0.0.0         rpcbind (system)                public (host fw)
+  3000    0.0.0.0         CyberRange OS - WEB (Next.js)   PUBLIC (in NSG)
+  8080    0.0.0.0         CyberRange OS - API (Go/Fiber)  PUBLIC (in NSG)
+  5432    container-only  PostgreSQL 16 (pgvector)        internal only
+  6379    container-only  Redis 7                         internal only
+  11434   127.0.0.1       Ollama / AI model runtime       localhost only *
+  4330    127.0.0.1       pmlogger (PCP monitoring)       localhost only
+  44321   127.0.0.1       pmcd (PCP monitoring)           localhost only
+
+  * Ollama is currently STOPPED (inactive) but still ENABLED, so it WILL start
+    on the next reboot and re-claim port 11434 + RAM. See section 5.
+
+  NOTE: 5432 and 6379 are only reachable inside the Docker network
+  (not published to the host), so a new project could technically run its own
+  Postgres/Redis, but it must use DIFFERENT published host ports if it needs
+  host access. Better: reuse the existing Postgres/Redis (see section 6).
+
+------------------------------------------------------------------------------
+3) FREE PORTS you can safely use for the new project
+------------------------------------------------------------------------------
+  80    (HTTP)   -- FREE. Good for a reverse proxy / new web app.
+  443   (HTTPS)  -- FREE. Good for TLS. (No web server occupies these today.)
+  8081, 8082, 3001, 5000, 9000, 9090 ... -- all free.
+
+  Suggested layout for a second app to avoid clashes:
+     new-app web  ->  8090  (or put nginx on 80/443 and route by domain/path)
+     new-app api  ->  8091
+     new-app db   ->  its own container, host port 5433 if it must be exposed
+
+  IMPORTANT: opening a port on the host is NOT enough. You must also open it in
+  the Oracle Network Security Group (see section 4).
+
+------------------------------------------------------------------------------
+4) FIREWALL / NETWORK SECURITY
+------------------------------------------------------------------------------
+  Oracle NSG .......... ig-quick-action-NSG  (attached to the instance VNIC)
+  Currently allowed inbound (public): 22, 3000, 8080
+  Host iptables INPUT . ACCEPT (host firewall is not blocking)
+
+  To expose a NEW public port for the second project:
+    1. Oracle Console -> Networking -> the instance VNIC -> NSG
+       ig-quick-action-NSG -> add an Ingress rule (Source 0.0.0.0/0,
+       TCP, destination port = your new port).
+    2. Make sure the host firewall still allows it (currently ACCEPT).
+  If you use nginx on 80/443 and route internally, you only need to open
+  80 + 443 once instead of many app ports.
+
+------------------------------------------------------------------------------
+5) SERVICES / PROCESSES
+------------------------------------------------------------------------------
+  Docker Engine ....... running (used by CyberRange OS containers)
+  Ollama (AI model) ... STOPPED now (inactive), but ENABLED on boot.
+     - To keep it off permanently (frees port 11434 + RAM on reboot):
+           sudo systemctl disable --now ollama
+     - To turn it back on later:
+           sudo systemctl start ollama
+  PCP monitoring ...... pmcd + pmlogger (localhost only, ignore)
+  Keep-warm cron ...... REMOVED (both user + root crontab are empty now)
+
+------------------------------------------------------------------------------
+6) CYBERRANGE OS  --  the project already deployed here
+------------------------------------------------------------------------------
+  Location on server .. ~/CyberRange-OS
+  Compose file ........ infra/docker-compose.deploy.yml
+  Env file ............ ~/CyberRange-OS/.env.deploy  (contains secrets)
+  Docker network ...... cyberrange-os_default (bridge)
+  Containers:
+     cyberrange-os-web-1        Next.js web    host 3000 -> 3000
+     cyberrange-os-api-1        Go API         host 8080 -> 8080
+     cyberrange-os-postgres-1   PostgreSQL 16  internal 5432 (pgvector)
+     cyberrange-os-redis-1      Redis 7        internal 6379
+  Model artifact ...... cyberrange-sec.gguf (also published on GitHub Releases)
+  Public URLs ......... http://130.210.43.50:3000  (web)
+                        http://130.210.43.50:8080  (api)
+
+  Manage it:
+     cd ~/CyberRange-OS
+     sudo docker compose -f infra/docker-compose.deploy.yml ps
+     sudo docker compose -f infra/docker-compose.deploy.yml logs -f web
+     sudo docker compose -f infra/docker-compose.deploy.yml restart web
+
+------------------------------------------------------------------------------
+7) CHECKLIST before deploying the new project
+------------------------------------------------------------------------------
+  [x] Disk expanded -- 163 GB free now (grew LVM into the 200 GB volume)
+  [ ] Pick host ports NOT in section 2 (e.g. 80/443 via nginx, or 8090/8091)
+  [ ] Put the new app in its OWN docker-compose project / network
+  [ ] Open the chosen public port(s) in Oracle NSG ig-quick-action-NSG
+  [ ] Decide on Ollama: leave enabled, or `systemctl disable --now ollama`
+  [ ] (Optional) Reuse the existing Postgres/Redis instead of new ones to
+      save disk + RAM, or run separate ones on different internal names
+  [ ] Set container restart policy (restart: unless-stopped) so it survives
+      reboots like CyberRange OS does
+
+------------------------------------------------------------------------------
+ Quick commands to re-check live state anytime (run on the server):
+     sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'
+     sudo ss -tlnp
+     df -h /
+     free -m
+==============================================================================
