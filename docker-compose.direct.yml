@@ -44,8 +44,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    ports:
-      - "8091:8080"
+    # Internal only — reached via nginx /api.
+    expose:
+      - "8080"
 
   judge:
     build:
@@ -74,11 +75,12 @@ services:
     env_file: .env
     depends_on:
       - backend
-    ports:
-      - "8090:3000"
+    # Internal only — reached via nginx.
+    expose:
+      - "3000"
 
-  # Reverse proxy so the domain works on port 80 (and 443 after TLS). Routes
-  # / -> frontend and /api/ -> backend on the same origin.
+  # Single entry point. Serves the app + /api same-origin on 80, 8090 (the port
+  # already open in the NSG), and 443 (after TLS). No CORS needed.
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
@@ -88,6 +90,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "8090:8090"
     volumes:
       - ./deploy/nginx.http.conf:/etc/nginx/conf.d/default.conf:ro
       - cq_certbot_www:/var/www/certbot

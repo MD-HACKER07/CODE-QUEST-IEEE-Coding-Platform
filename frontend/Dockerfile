@@ -9,7 +9,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_* must be present at build time (baked into the client bundle).
-ARG NEXT_PUBLIC_API_BASE=http://localhost:8080
+# Default to same-origin /api so it works behind nginx even if the build arg
+# is not passed. Override via build arg for other setups.
+ARG NEXT_PUBLIC_API_BASE=/api
 ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE
 # Ensure public/ exists so the standalone copy step below always succeeds.
 RUN mkdir -p public && npm run build
