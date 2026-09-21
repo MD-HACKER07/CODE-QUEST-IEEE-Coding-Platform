@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"codequest/backend/internal/auth"
@@ -39,8 +40,19 @@ func (s *Server) Router() http.Handler {
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(30 * time.Second))
+	// CORS_ORIGIN may be a comma-separated list so the app works via the domain,
+	// the nginx port-80 origin, and the direct :8090 origin simultaneously.
+	origins := []string{}
+	for _, o := range strings.Split(s.Cfg.CORSOrigin, ",") {
+		if t := strings.TrimSpace(o); t != "" {
+			origins = append(origins, t)
+		}
+	}
+	if len(origins) == 0 {
+		origins = []string{"*"}
+	}
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{s.Cfg.CORSOrigin},
+		AllowedOrigins:   origins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Authorization", "Content-Type"},
 		AllowCredentials: true,
