@@ -11,7 +11,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_* must be present at build time (baked into the client bundle).
 ARG NEXT_PUBLIC_API_BASE=http://localhost:8080
 ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE
-RUN npm run build
+# Ensure public/ exists so the standalone copy step below always succeeds.
+RUN mkdir -p public && npm run build
 
 FROM node:20-alpine AS run
 WORKDIR /app
