@@ -128,6 +128,47 @@ export const api = {
     }),
   adminFinalize: (id: string) =>
     req<any>(`/admin/contests/${id}/finalize`, { method: "POST" }),
+
+  // --- Dashboard endpoints ---
+  adminContests: () => reqArr<any>(`/admin/contests`),
+  adminCreateContest: (b: any) =>
+    req<{ id: string }>(`/admin/contests`, { method: "POST", body: JSON.stringify(b) }),
+  adminUpdateConfig: (id: string, b: any) =>
+    req<any>(`/admin/contests/${id}/config`, { method: "PATCH", body: JSON.stringify(b) }),
+  adminStats: (id: string) => req<any>(`/admin/contests/${id}/stats`),
+  adminProblems: (id: string) => reqArr<any>(`/admin/contests/${id}/problems`),
+  adminParticipants: (id: string) => reqArr<any>(`/admin/contests/${id}/participants`),
+  adminSubmissions: (id: string) => reqArr<any>(`/admin/contests/${id}/submissions`),
+  adminAnnouncements: (id: string) => reqArr<any>(`/admin/contests/${id}/announcements`),
+
+  adminCreateProblem: (b: any) =>
+    req<{ id: string }>(`/admin/problems`, { method: "POST", body: JSON.stringify(b) }),
+  adminGetProblem: (pid: string) => req<any>(`/admin/problems/${pid}`),
+  adminProblemTests: (pid: string) => reqArr<any>(`/admin/problems/${pid}/testcases`),
+  adminProblemHints: (pid: string) => reqArr<any>(`/admin/problems/${pid}/hints`),
+  adminAddTestCase: (pid: string, b: any) =>
+    req<any>(`/admin/problems/${pid}/testcases`, { method: "POST", body: JSON.stringify(b) }),
+  adminAddHint: (pid: string, b: any) =>
+    req<any>(`/admin/problems/${pid}/hints`, { method: "POST", body: JSON.stringify(b) }),
+  adminSetProblemStatus: (pid: string, status: string) =>
+    req<any>(`/admin/problems/${pid}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  adminDeleteProblem: (pid: string) =>
+    req<any>(`/admin/problems/${pid}`, { method: "DELETE" }),
+  adminDeleteTestCase: (tid: string) =>
+    req<any>(`/admin/testcases/${tid}`, { method: "DELETE" }),
+  adminManualUnlock: (id: string, problemId: string, userId?: string) =>
+    req<any>(`/admin/contests/${id}/unlock`, {
+      method: "POST",
+      body: JSON.stringify({ problem_id: problemId, user_id: userId || "" }),
+    }),
+  adminSetParticipantStatus: (uid: string, status: string) =>
+    req<any>(`/admin/participants/${uid}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  adminChangePassword: (current_password: string, new_password: string) =>
+    req<any>(`/admin/change-password`, {
+      method: "POST",
+      body: JSON.stringify({ current_password, new_password }),
+    }),
+  resultsCsvUrl: (id: string) => `${API_BASE}/admin/contests/${id}/results.csv`,
 };
 
 // Stable per-browser session id for one-account enforcement.

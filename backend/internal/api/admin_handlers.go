@@ -37,6 +37,23 @@ func (s *Server) mountAdmin(r chi.Router) {
 		// Participant roster (registration whitelist)
 		r.Post("/roster/upload", s.adminUploadRoster)
 		r.Get("/roster", s.adminListRoster)
+
+		// --- Dashboard data endpoints ---
+		r.Get("/contests", s.adminListContests)
+		r.Patch("/contests/{id}/config", s.adminUpdateConfig)
+		r.Get("/contests/{id}/problems", s.adminListProblems)
+		r.Get("/contests/{id}/participants", s.adminListParticipants)
+		r.Get("/contests/{id}/submissions", s.adminListSubmissions)
+		r.Get("/contests/{id}/stats", s.adminStats)
+		r.Get("/contests/{id}/announcements", s.adminListAnnouncements)
+		r.Get("/problems/{id}", s.adminGetProblem)
+		r.Get("/problems/{id}/testcases", s.adminListTestCases)
+		r.Get("/problems/{id}/hints", s.adminListHints)
+		r.Post("/problems/{id}/status", s.adminSetProblemStatus)
+		r.Delete("/problems/{id}", s.adminDeleteProblem)
+		r.Delete("/testcases/{id}", s.adminDeleteTestCase)
+		r.Post("/change-password", s.adminChangePassword)
+		r.Post("/participants/{id}/status", s.adminSetParticipantStatus)
 	})
 }
 
