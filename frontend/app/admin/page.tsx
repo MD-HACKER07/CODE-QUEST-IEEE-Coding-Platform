@@ -155,7 +155,7 @@ function Metric({ label, value }: { label: string; value: any }) {
 
 const CSV_TEMPLATE =
   "prn,first_name,last_name,email,department,year,section,mobile\n" +
-  "SU2024CS001,Asha,Patil,asha.patil@sanjivani.edu.in,Computer Engineering,Third Year,A,9876543210\n";
+  "2124UCSM2001,Asha,Patil,asha.patil@sanjivani.edu.in,B.Tech - CSE,Third Year,A,9876543210\n";
 
 function RosterPanel() {
   const [result, setResult] = useState<any>(null);

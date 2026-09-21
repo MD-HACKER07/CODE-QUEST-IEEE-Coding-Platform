@@ -6,15 +6,45 @@ import Link from "next/link";
 import Image from "next/image";
 import { api } from "@/lib/api";
 
-const DEPARTMENTS = [
-  "Computer Engineering",
-  "Information Technology",
-  "AI & Data Science",
-  "Electronics & Telecommunication",
-  "Mechanical Engineering",
-  "Civil Engineering",
-  "Electrical Engineering",
-  "Other",
+// Departments grouped by Sanjivani University schools.
+const DEPARTMENT_GROUPS: { school: string; items: string[] }[] = [
+  {
+    school: "School of Engineering & Technology",
+    items: [
+      "B.Tech - AIDS",
+      "B.Tech - AIML",
+      "B.Tech - CSE",
+      "B.Tech - Cyber Security",
+      "Bachelor of Computer Applications (BCA)",
+      "Integrated B.Tech - CSE (Diploma + Degree)",
+      "Integrated M.Tech - CSE",
+      "M.Tech - CSE",
+      "Master of Computer Applications (MCA)",
+      "Ph.D. - Computer Science & Engineering",
+      "Training & Placement (TNP)",
+    ],
+  },
+  {
+    school: "School of Commerce & Management",
+    items: [
+      "Bachelor of Business Administration (BBA)",
+      "Bachelor of Commerce (B.Com)",
+      "Commerce and Management (Ph.D)",
+      "Master of Business Administration (MBA)",
+    ],
+  },
+  {
+    school: "School of Foreign Languages",
+    items: ["French Language", "German Language", "Japanese Language", "Korean Language"],
+  },
+  {
+    school: "School of Pharmaceutical Science",
+    items: ["B.Pharm", "M.Pharm", "Ph.D. - Pharmaceutical Science"],
+  },
+  {
+    school: "School of Sciences",
+    items: ["B.Sc.", "M.Sc."],
+  },
 ];
 const YEARS = ["First Year", "Second Year", "Third Year", "Final Year"];
 const SECTIONS = ["A", "B", "C", "D", "E"];
@@ -98,10 +128,14 @@ export default function Register() {
           </Field>
 
           <div className="grid md:grid-cols-3 gap-4">
-            <Field label="Department" required>
+            <Field label="Department / Program" required>
               <select className="input" required value={form.department} onChange={set("department")}>
                 <option value="">Select your department</option>
-                {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+                {DEPARTMENT_GROUPS.map((g) => (
+                  <optgroup key={g.school} label={g.school}>
+                    {g.items.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </Field>
             <Field label="Year of Study" required>
@@ -119,7 +153,7 @@ export default function Register() {
           </div>
 
           <Field label="PRN Number" required hint="Your PRN can be used to login instead of email.">
-            <input className="input font-mono" placeholder="e.g. SU2024CS001" required
+            <input className="input font-mono" placeholder="e.g. 2124UCSM2001" required
               value={form.prn} onChange={set("prn")} />
           </Field>
 

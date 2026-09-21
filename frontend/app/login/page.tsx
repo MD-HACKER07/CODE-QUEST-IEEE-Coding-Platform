@@ -73,7 +73,7 @@ export default function Login() {
 
             <label className="block">
               <span className="text-sm text-vault-white/80">PRN or Email</span>
-              <input className="input mt-1" placeholder="SU2024CS001 or you@sanjivani.edu.in" required
+              <input className="input mt-1" placeholder="2124UCSM2001 or you@sanjivani.edu.in" required
                 value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} />
             </label>
 
