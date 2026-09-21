@@ -1,0 +1,12 @@
+== login player ==
+token acquired: eyJhbGciOiJI...
+contest: 50ae1e21-9c18-466b-b69e-0d2ff5735b5b
+== fetch missions ==
+[{"problem_id":"d17fe1c9-5ae7-4044-a647-5f330bd190ae","title":"Mission 1 - Sum Arena","difficulty":"easy","max_score":50,"mission_order":1,"is_final_boss":false,"state":"LOCKED"}]
+problem: d17fe1c9-5ae7-4044-a647-5f330bd190ae
+== open problem (marks in-progress) ==
+== submit correct python solution ==
+{"error":"mission locked"}
+== poll verdict ==
+  attempt 1: 
+FINAL: 404 page not found

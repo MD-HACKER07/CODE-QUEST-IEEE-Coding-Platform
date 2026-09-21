@@ -3,29 +3,127 @@
 @tailwind utilities;
 
 :root {
+  --color-black: #0a0a0b;
+  --color-black-soft: #17171a;
+  --color-white: #f5f3ee;
+  --color-gold: #d4af37;
+  --color-gold-bright: #f4cd5c;
+  --color-red: #c41e3a;
+  --color-red-deep: #8b0000;
+  --color-slate: #2e3440;
+  /* Font stacks (loaded via <link> in layout, no build-time fetch). */
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-display: "Sora", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   color-scheme: dark;
 }
 
+html,
 body {
-  background: #0b1020;
-  color: #e6e9f5;
+  background: var(--color-black);
+  color: var(--color-white);
+  font-family: var(--font-body), Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.card {
-  @apply bg-quest-panel rounded-xl p-4 border border-white/5;
+* {
+  border-color: var(--color-slate);
 }
-.btn {
-  @apply px-4 py-2 rounded-lg font-medium transition disabled:opacity-50;
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
-.btn-primary {
-  @apply btn bg-quest-accent hover:bg-indigo-500 text-white;
+::-webkit-scrollbar-track {
+  background: #0a0a0b;
 }
-.btn-ghost {
-  @apply btn border border-white/10 hover:bg-white/5;
+::-webkit-scrollbar-thumb {
+  background: #2e3440;
+  border-radius: 6px;
 }
-.input {
-  @apply w-full px-3 py-2 rounded-lg bg-black/30 border border-white/10 outline-none focus:border-quest-accent;
+::-webkit-scrollbar-thumb:hover {
+  background: #3b4252;
 }
-.badge {
-  @apply text-xs px-2 py-0.5 rounded-full;
+
+/* Faint grid + scanlines — hero/landing/login surfaces only, never on data panels */
+.vault-grid {
+  background-image: linear-gradient(rgba(212, 175, 55, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212, 175, 55, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.vault-scanlines {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(245, 243, 238, 0.03),
+    rgba(245, 243, 238, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.live-dot {
+  box-shadow: 0 0 0 rgba(196, 30, 58, 0.6);
+  animation: livepulse 1.8s infinite;
+}
+@keyframes livepulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(196, 30, 58, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(196, 30, 58, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(196, 30, 58, 0);
+  }
+}
+
+.terminal-output {
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---- Reusable component classes in the Vault system ---- */
+@layer components {
+  .card {
+    @apply rounded-lg bg-black-soft border border-vault-slate p-4;
+  }
+  .card-gold {
+    @apply rounded-lg bg-black-soft border border-vault-gold/30 p-4;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-vault-gold text-black-soft hover:bg-vault-gold-bright;
+  }
+  .btn-danger {
+    @apply btn bg-vault-red text-vault-white hover:bg-vault-red-deep;
+  }
+  .btn-ghost {
+    @apply btn text-vault-white/80 hover:bg-white/5;
+  }
+  .btn-outline {
+    @apply btn border border-vault-gold/40 text-vault-gold hover:bg-vault-gold/10;
+  }
+  .input {
+    @apply w-full bg-black border border-vault-slate rounded-md px-3 py-2 text-sm text-vault-white placeholder:text-vault-white/30 focus:border-vault-gold focus:outline-none;
+  }
+  .badge {
+    @apply px-2 py-0.5 rounded text-xs font-medium;
+  }
+  .badge-gold {
+    @apply badge bg-vault-gold/15 text-vault-gold;
+  }
+  .badge-red {
+    @apply badge bg-vault-red/15 text-vault-red;
+  }
+  .badge-slate {
+    @apply badge bg-vault-slate/40 text-vault-white/70;
+  }
+  .section-title {
+    @apply font-display text-sm uppercase tracking-widest text-vault-gold;
+  }
 }
