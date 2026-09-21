@@ -50,6 +50,13 @@ async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   return (await res.text()) as unknown as T;
 }
 
+// reqArr guarantees an array result. The Go backend returns JSON `null` for
+// empty slices, which would crash `.map(...)`; coerce to [] here.
+async function reqArr<T>(path: string, opts: RequestInit = {}): Promise<T[]> {
+  const v = await req<T[] | null>(path, opts);
+  return Array.isArray(v) ? v : [];
+}
+
 export const api = {
   register: (b: {
     first_name: string;
@@ -76,17 +83,17 @@ export const api = {
       headers: { "Content-Type": "text/csv" },
       body: csvText,
     }),
-  adminRoster: () => req<any[]>("/admin/roster"),
+  adminRoster: () => reqArr<any>("/admin/roster"),
 
   activeContest: () => req<{ id: string; title: string; state: string }>(`/contests/active`),
   contest: (id: string) => req<any>(`/contests/${id}`),
   clock: (id: string) => req<any>(`/contests/${id}/state`),
-  missions: (id: string) => req<any[]>(`/contests/${id}/missions`),
-  leaderboard: (id: string) => req<any[]>(`/contests/${id}/leaderboard`),
-  announcements: (id: string) => req<any[]>(`/contests/${id}/announcements`),
+  missions: (id: string) => reqArr<any>(`/contests/${id}/missions`),
+  leaderboard: (id: string) => reqArr<any>(`/contests/${id}/leaderboard`),
+  announcements: (id: string) => reqArr<any>(`/contests/${id}/announcements`),
 
   problem: (id: string) => req<any>(`/problems/${id}`),
-  hints: (id: string) => req<any[]>(`/problems/${id}/hints`),
+  hints: (id: string) => reqArr<any>(`/problems/${id}/hints`),
   buyHint: (pid: string, hintId: string) =>
     req<any>(`/problems/${pid}/hints/${hintId}/purchase`, { method: "POST" }),
 
@@ -98,7 +105,7 @@ export const api = {
   submission: (id: string) => req<any>(`/submissions/${id}`),
 
   wallet: (contestId: string) => req<any>(`/me/wallet?contest_id=${contestId}`),
-  powerups: (contestId: string) => req<any[]>(`/me/powerups?contest_id=${contestId}`),
+  powerups: (contestId: string) => reqArr<any>(`/me/powerups?contest_id=${contestId}`),
   usePowerup: (id: string, contestId: string, problemId?: string) =>
     req<any>(
       `/powerups/${id}/use?contest_id=${contestId}${problemId ? `&problem_id=${problemId}` : ""}`,
@@ -111,7 +118,7 @@ export const api = {
 
   // Admin
   adminMonitor: (id: string) => req<any>(`/admin/contests/${id}/monitor`),
-  adminIntegrity: (id: string) => req<any[]>(`/admin/contests/${id}/integrity`),
+  adminIntegrity: (id: string) => reqArr<any>(`/admin/contests/${id}/integrity`),
   adminSetState: (id: string, state: string) =>
     req<any>(`/admin/contests/${id}/state`, { method: "POST", body: JSON.stringify({ state }) }),
   adminAnnounce: (id: string, message: string, severity = "info") =>
