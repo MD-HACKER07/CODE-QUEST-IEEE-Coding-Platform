@@ -13,7 +13,7 @@ import (
 // hidden tests + hints, so the platform is testable end-to-end immediately.
 func runSeed(ctx context.Context, pool *pgxpool.Pool) error {
 	adminHash, _ := auth.HashPassword("qazwsxedcrfvtgbyhnujmikolp")
-	partHash, _ := auth.HashPassword("player12345")
+	partHash, _ := auth.HashPassword("student123")
 
 	var adminID, playerID string
 	// Admin logs in with admin@sanjivani.com. Re-seeding rotates the password.
@@ -30,7 +30,7 @@ func runSeed(ctx context.Context, pool *pgxpool.Pool) error {
 		    first_name,last_name,prn,department,year_of_study,section,mobile)
 		VALUES ('2124UCSM2999','player@sanjivani.edu.in',$1,'Demo Player','participant',
 		    'Demo','Player','2124UCSM2999','B.Tech - CSE','Third Year','A','9999999999')
-		ON CONFLICT (username) DO UPDATE SET email=EXCLUDED.email
+		ON CONFLICT (username) DO UPDATE SET email=EXCLUDED.email, password_hash=EXCLUDED.password_hash
 		RETURNING id`, partHash).Scan(&playerID); err != nil {
 		return err
 	}
