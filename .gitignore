@@ -30,3 +30,4 @@ build-exit.txt
 check.txt
 tidy.log
 npm-install.log
+*.txt
