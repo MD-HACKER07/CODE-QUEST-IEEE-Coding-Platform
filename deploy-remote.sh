@@ -3,17 +3,11 @@
 # Idempotent: safe to re-run. Uses ports 8090/8091 (3000/8080 belong to CyberRange).
 set -euo pipefail
 
-REPO_URL="https://github.com/MD-HACKER07/CODE-QUEST-IEEE-Coding-Platform.git"
 APP_DIR="$HOME/CODE-QUEST-IEEE-Coding-Platform"
 COMPOSE="docker-compose.deploy.yml"
 
-echo "==> [1/6] Fetching source"
-if [ -d "$APP_DIR/.git" ]; then
-  git -C "$APP_DIR" fetch --all --quiet
-  git -C "$APP_DIR" reset --hard origin/main
-else
-  git clone --quiet "$REPO_URL" "$APP_DIR"
-fi
+echo "==> [1/6] Using source at $APP_DIR (uploaded from dev machine)"
+# The repo is private, so code is copied here over SSH/rsync rather than cloned.
 cd "$APP_DIR"
 
 echo "==> [2/6] Writing .env (generating secrets if missing)"
