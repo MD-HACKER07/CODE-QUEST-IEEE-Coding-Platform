@@ -124,11 +124,32 @@ export const api = {
 };
 
 // Stable per-browser session id for one-account enforcement.
+// Generate a UUID-ish id without requiring a secure context. crypto.randomUUID
+// is only available over HTTPS/localhost, so we fall back to getRandomValues,
+// then Math.random, ensuring login works over plain HTTP too.
+function makeId(): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    }
+  } catch {
+    /* fall through */
+  }
+  return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}-${Math.random()
+    .toString(16)
+    .slice(2)}`;
+}
+
 export function sessionId(): string {
   if (typeof window === "undefined") return "server";
   let s = localStorage.getItem("cq_sid");
   if (!s) {
-    s = crypto.randomUUID();
+    s = makeId();
     localStorage.setItem("cq_sid", s);
   }
   return s;
