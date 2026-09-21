@@ -109,9 +109,24 @@ func runContainer(ctx context.Context, image, workDir string, lim Limits, stdin 
 	return res
 }
 
+// workRoot is the shared directory bind-mounted from the host into the judge
+// container at the SAME path. Submission temp dirs must live here so that the
+// sibling sandbox containers (spawned via the host Docker daemon) can bind-mount
+// them — a path created only inside the judge container is invisible to the host.
+func workRoot() string {
+	if v := os.Getenv("JUDGE_WORK_DIR"); v != "" {
+		return v
+	}
+	return "/tmp/cq-judge"
+}
+
 // writeSource creates a temp working dir with the submission source file.
 func writeSource(lang Language, code string) (string, error) {
-	dir, err := os.MkdirTemp("", "cq-sub-*")
+	root := workRoot()
+	if err := os.MkdirAll(root, 0777); err != nil {
+		return "", err
+	}
+	dir, err := os.MkdirTemp(root, "cq-sub-*")
 	if err != nil {
 		return "", err
 	}

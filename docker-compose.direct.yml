@@ -52,6 +52,8 @@ services:
       context: ./judge
     restart: unless-stopped
     env_file: .env
+    environment:
+      JUDGE_WORK_DIR: /tmp/cq-judge
     depends_on:
       postgres:
         condition: service_healthy
@@ -59,6 +61,9 @@ services:
         condition: service_healthy
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      # Shared work dir at the SAME path on host and in-container so sibling
+      # sandbox containers can bind-mount submission dirs.
+      - /tmp/cq-judge:/tmp/cq-judge
 
   frontend:
     build:
