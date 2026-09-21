@@ -54,6 +54,10 @@ func (s *Server) mountAdmin(r chi.Router) {
 		r.Delete("/testcases/{id}", s.adminDeleteTestCase)
 		r.Post("/change-password", s.adminChangePassword)
 		r.Post("/participants/{id}/status", s.adminSetParticipantStatus)
+
+		// Live camera monitoring (in-memory frames; nothing stored).
+		r.Get("/contests/{id}/monitor/frames", s.adminMonitorFrames)
+		r.Get("/monitor/frame/{userId}", s.adminMonitorFrame)
 	})
 }
 

@@ -27,9 +27,13 @@ type Server struct {
 	Game        *game.Service
 	Leaderboard *leaderboard.Service
 	Queue       *queue.Client
+	Live        *liveMonitor
 }
 
 func (s *Server) Router() http.Handler {
+	if s.Live == nil {
+		s.Live = newLiveMonitor()
+	}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
@@ -86,6 +90,9 @@ func (s *Server) Router() http.Handler {
 
 		// Anti-cheat: client reports integrity events; stored for review.
 		r.Post("/contests/{id}/integrity", s.handleIntegrityEvent)
+
+		// Live camera monitoring: participant pushes latest snapshot (in-memory only).
+		r.Post("/me/monitor/frame", s.handlePushFrame)
 	})
 
 	// --- Admin / problem-setter API ---

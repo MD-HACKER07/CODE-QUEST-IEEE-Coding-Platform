@@ -10,7 +10,9 @@ import {
 import { api, clearSession } from "@/lib/api";
 import { useStream, formatMS } from "@/lib/useStream";
 import { useProctor } from "@/lib/proctor";
+import { useCameraMonitor } from "@/lib/useCameraMonitor";
 import { cn } from "@/lib/cn";
+import { Video } from "lucide-react";
 
 const stateIcon: Record<string, any> = {
   LOCKED: Lock, AVAILABLE: PlayCircle, IN_PROGRESS: PlayCircle, SOLVED: CheckCircle2, DISABLED: Lock,
@@ -28,6 +30,7 @@ export default function Dashboard() {
   const router = useRouter();
   const stream = useStream(id);
   const proctor = useProctor({ contestId: id, enabled: true });
+  const camera = useCameraMonitor(id, true);
 
   const [missions, setMissions] = useState<any[]>([]);
   const [wallet, setWallet] = useState<any>(null);
@@ -80,6 +83,13 @@ export default function Dashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <div className={cn("hidden sm:flex items-center gap-1.5 text-xs px-2 py-1 rounded",
+              camera.active ? "bg-vault-red/15 text-vault-red" : "bg-vault-slate/40 text-vault-white/50")}>
+              <Video size={13} />
+              {camera.active
+                ? <><span className="inline-block w-1.5 h-1.5 rounded-full live-dot bg-vault-red" /> LIVE</>
+                : "cam off"}
+            </div>
             {!proctor.state.fullscreen && (
               <button className="btn-outline text-xs" onClick={proctor.enterFullscreen}>Fullscreen</button>
             )}
@@ -96,6 +106,18 @@ export default function Dashboard() {
         </div>
       </header>
 
+      {camera.error && (
+        <div className="bg-vault-red/15 border-b border-vault-red/40 text-center py-1.5 text-xs text-vault-red">
+          <Video size={12} className="inline mr-1" />
+          {camera.error} Live monitoring is required — allow camera access and reload.
+        </div>
+      )}
+      {camera.active && (
+        <div className="bg-vault-red/10 border-b border-vault-red/20 text-center py-1 text-xs text-vault-white/60">
+          <Video size={11} className="inline mr-1 text-vault-red" />
+          You are being monitored live by organizers.
+        </div>
+      )}
       {proctor.state.lastEvent && (
         <div className="bg-vault-red/10 border-b border-vault-red/30 text-center py-1.5 text-xs text-vault-red">
           <ShieldAlert size={12} className="inline mr-1" />

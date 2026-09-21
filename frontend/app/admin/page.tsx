@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   LayoutDashboard, CalendarPlus, FileCode2, Users, ListChecks,
-  Megaphone, Trophy, ShieldAlert, Settings, LogOut, Radio,
+  Megaphone, Trophy, ShieldAlert, Settings, LogOut, Radio, Video,
 } from "lucide-react";
 import { api, currentRole, clearSession } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -19,10 +19,12 @@ import Announcements from "./sections/Announcements";
 import Results from "./sections/Results";
 import Integrity from "./sections/Integrity";
 import SettingsSection from "./sections/SettingsSection";
+import LiveCameras from "./sections/LiveCameras";
 
 const NAV = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "monitoring", label: "Live Monitoring", icon: Radio, live: true },
+  { key: "cameras", label: "Live Cameras", icon: Video, live: true },
   { key: "events", label: "Events & Config", icon: CalendarPlus },
   { key: "problems", label: "Problems", icon: FileCode2 },
   { key: "participants", label: "Participants", icon: Users },
@@ -145,6 +147,7 @@ export default function Admin() {
         <div className="p-6">
           {tab === "overview" && <Overview ctx={ctx} />}
           {tab === "monitoring" && <Monitoring ctx={ctx} />}
+          {tab === "cameras" && <LiveCameras ctx={ctx} />}
           {tab === "events" && <Events ctx={ctx} />}
           {tab === "problems" && <Problems ctx={ctx} />}
           {tab === "participants" && <Participants ctx={ctx} />}

@@ -116,6 +116,12 @@ export const api = {
   reportIntegrity: (contestId: string, b: { type: string; problem_id?: string; detail?: any }) =>
     req<any>(`/contests/${contestId}/integrity`, { method: "POST", body: JSON.stringify(b) }),
 
+  // Live camera monitoring (no recording; frames held in memory server-side).
+  pushFrame: (contestId: string, image: string) =>
+    req<any>(`/me/monitor/frame`, { method: "POST", body: JSON.stringify({ contest_id: contestId, image }) }),
+  adminMonitorFrames: (contestId: string) => reqArr<any>(`/admin/contests/${contestId}/monitor/frames`),
+  adminMonitorFrame: (userId: string) => req<any>(`/admin/monitor/frame/${userId}`),
+
   // Admin
   adminMonitor: (id: string) => req<any>(`/admin/contests/${id}/monitor`),
   adminIntegrity: (id: string) => reqArr<any>(`/admin/contests/${id}/integrity`),
